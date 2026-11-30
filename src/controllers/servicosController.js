@@ -1,89 +1,94 @@
 // Controller: as regras de cada operação de servicos. Os dados vêm do banco (Prisma).
 import { prisma } from '../lib/prisma.js';
+import { ErroApi } from '../erros.js';
+import { validarServico, lerId } from '../validacao/servicoValidacao.js';
+
+const incluir = { categoria: true }
 
 // GET /api/servicos
-export async function listar(req, res) {
-  const servicos = await prisma.servico.findMany({ orderBy: { id: 'asc' } });
-  res.json(servicos);
+
+function paraResposta(servico){ 
+  const { categoria, ...resto} = servico
+  return{ ...resto, categoria: categoria.nome,} 
 }
 
-// GET /api/servicos/:id
-export async function buscarPorId(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const servico = await prisma.servico.findUnique({ where: { id } });
-  if (!servico) {
-    return res.status(404).json({ erro: 'Serviço não encontrado' });
-  }
-  res.json(servico);
-}
-
-// POST /api/servicos
-export async function criar(req, res) {
-  // req.body vem vazio (undefined) se o cliente não enviar JSON; ?? {} evita o erro
-  const { nome, duracaoMin, preco, status, categoriaId } = req.body ?? {};
-  if (!nome) {
-    return res.status(400).json({ erro: 'O campo nome é obrigatório' });
-  }
-  if (!categoriaId) {
-    return res.status(400).json({ erro: 'O campo categoriaId é obrigatório' });
-  }
-  const categoria = await prisma.categoria.findUnique({ where: { id: Number(categoriaId) } });
+async function conferirCategoria(categoriaId) {
+  if (categoriaId === undefined) return;
+  const categoria = await prisma.categoria.findUnique({ where: { id: categoriaId } });
   if (!categoria) {
-    return res.status(400).json({ erro: 'categoriaId não existe' });
+    throw new ErroApi(400, 'Dados inválidos', ['categoriaId não existe']);
   }
-  // campos que não chegaram ficam undefined: o banco usa o valor padrão ou deixa vazio
+}
+
+async function buscarOuFalhar(id) {
+  const servico = await prisma.servico.findUnique({ where: { id }, include: incluir });
+  if (!servico) {
+    throw new ErroApi(404, 'Serviço não encontrado');
+  }
+  return servico;
+}
+
+export async function listar(req, res) {
+  const where = {};
+  if (req.query.categoria !== undefined) {
+    const categoriaId = Number(req.query.categoria);
+    if (!Number.isInteger(categoriaId) || categoriaId <= 0) {
+      throw new ErroApi(400, 'Dados inválidos', ['categoria precisa ser o id de uma categoria']);
+    }
+    where.categoriaId = categoriaId;
+  }
+  const servicos = await prisma.servico.findMany({ where, include: incluir, orderBy: { id: 'asc' } });
+  res.json(servicos.map(paraResposta));
+}
+export async function buscarPorId(req, res) {
+  const servico = await buscarOuFalhar(lerId(req.params.id));
+  res.json(paraResposta(servico));
+}
+
+// POST /api/servicos (exige login)
+export async function criar(req, res) {
+  const dados = req.body ?? {};
+  validarServico(dados);
+  await conferirCategoria(dados.categoriaId);
   const novo = await prisma.servico.create({
     data: {
-      nome,
-      duracaoMin,
-      preco,
-      status,
-      categoriaId: categoria.id,
+      nome: dados.nome.trim(),
+      duracaoMin: dados.duracaoMin,
+      preco: dados.preco,
+      status: dados.status, // se não veio, o banco usa "ativo"
+      categoriaId: dados.categoriaId,
     },
+    include: incluir,
   });
-  res.status(201).json(novo);
+  res.status(201).json(paraResposta(novo));
 }
 
-// PUT /api/servicos/:id
+// PUT /api/servicos/:id (exige login)
 export async function atualizar(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const existe = await prisma.servico.findUnique({ where: { id } });
-  if (!existe) {
-    return res.status(404).json({ erro: 'Serviço não encontrado' });
-  }
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
   const dados = req.body ?? {};
-  if (dados.nome === '') {
-    return res.status(400).json({ erro: 'O campo nome não pode ficar vazio' });
-  }
+  validarServico(dados, true);
+  await conferirCategoria(dados.categoriaId);
   // campos que não chegaram ficam undefined, e o Prisma não os altera
   const atualizado = await prisma.servico.update({
     where: { id },
     data: {
-      nome: dados.nome,
+      nome: dados.nome === undefined ? undefined : dados.nome.trim(),
       duracaoMin: dados.duracaoMin,
       preco: dados.preco,
       status: dados.status,
+      categoriaId: dados.categoriaId,
     },
+    include: incluir,
   });
-  res.json(atualizado);
+  res.json(paraResposta(atualizado));
 }
 
-// DELETE /api/servicos/:id
+// DELETE /api/servicos/:id (exige login)
 export async function excluir(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const existe = await prisma.servico.findUnique({ where: { id } });
-  if (!existe) {
-    return res.status(404).json({ erro: 'Serviço não encontrado' });
-  }
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
   await prisma.servico.delete({ where: { id } });
   res.status(204).send();
 }

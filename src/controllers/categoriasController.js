@@ -4,7 +4,8 @@ import { ErroApi } from '../erros.js';
 
 // GET /api/categorias
 export async function listar(req, res) {
-  const categorias = await prisma.categoria.findMany({ orderBy: { nome: 'asc' } });
+  const categorias = await prisma.categoria.findMany({ 
+    orderBy: { nome: 'asc' } });
   res.json(categorias);
 }
 
@@ -14,7 +15,16 @@ export async function criar(req, res) {
   if (typeof nome !== 'string' || nome.trim() === '') {
     throw new ErroApi(400, 'Dados inválidos', ['nome é obrigatório e precisa ser um texto']);
   }
-  // nome repetido: o banco recusa (@unique) e o app.js responde 409
-  const nova = await prisma.categoria.create({ data: { nome: nome.trim() } });
+  const limpo = nome.trim()
+  const repetida = await prisma.categoria.findFirst({
+    where : {
+      nome: {equals: limpo, mode: 'insensitive'}
+    },
+  })
+  if(repetida){
+    throw new ErroApi(409, 'Essa catgeoria já existe')
+  }
+  const nova = await prisma.categoria.create({ data: 
+    { nome: nome.trim() } });
   res.status(201).json(nova);
 }

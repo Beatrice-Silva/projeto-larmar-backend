@@ -1,10 +1,10 @@
 // Routes: liga cada endereço e método HTTP à função do controller.
 import { Router } from 'express';
-import { listarUsuarios, buscarUsuarioPorId } from '../controllers/usuariosController.js';
+import { cadastrar, entrar } from '../controllers/usuariosController.js';
 
-const usuRouter = Router();
+const router = Router();
 
-usuRouter.get('/listar', listarUsuarios);
-usuRouter.get('/usuarios/:id', buscarUsuarioPorId);
+router.post('/usuarios', cadastrar);
+router.post('/login', entrar);
 
-export default usuRouter;
+export default router;
