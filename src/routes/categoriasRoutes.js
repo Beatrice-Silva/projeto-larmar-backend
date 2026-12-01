@@ -1,14 +1,12 @@
-// Routes de categorias: listar (livre) e cadastrar (exige login).
+// Routes de categorias: listar (livre) e cadastrar (admin ou recepcionista).
 import { Router } from 'express';
-import { listar, buscarPorId, criar, atualizar, excluir } from '../controllers/servicosController.js';
-import { autenticar } from '../middleware/autenticar.js';
+import { listar, criar } from '../controllers/categoriasController.js';
+import { autenticar } from '../middlewares/autenticar.js';
+import { exigirPapel } from '../middlewares/exigirPapel.js';
 
 const router = Router();
 
 router.get('/', listar);
-router.get('/:id', buscarPorId);
-router.post('/', autenticar, criar);
-router.put('/:id', autenticar, atualizar);
-router.delete('/:id', autenticar, excluir);
+router.post('/', autenticar, exigirPapel('admin', 'recepcionista'), criar);
 
 export default router;

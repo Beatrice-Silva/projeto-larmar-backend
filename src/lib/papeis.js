@@ -1,15 +1,19 @@
-import jwt from 'jsonwebtoken';
+// lib/papeis.js: perfis de acesso SEM mudar o banco.
+// Quem é admin ou recepcionista fica no .env, por e-mail:
+//   ADMIN_EMAILS="dona@larmar.com"
+//   RECEPCIONISTA_EMAILS="ana@larmar.com,joao@larmar.com"
+// Qualquer outro usuário cadastrado é "cliente".
 
-function segredo() {
-  const chave = process.env.JWT_SECRET;
-  if (!chave) throw new Error('Defina JWT_SECRET no arquivo .env');
-  return chave;
+function lerLista(nomeVariavel) {
+  return (process.env[nomeVariavel] ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
 }
 
-export function gerarToken(usuario) {
-  return jwt.sign({ id: usuario.id, nome: usuario.nome }, segredo(), { expiresIn: '1d' });
-}
-
-export function lerToken(token) {
-  return jwt.verify(token, segredo());
+export function papelDoEmail(email) {
+  const e = String(email ?? '').trim().toLowerCase();
+  if (lerLista('ADMIN_EMAILS').includes(e)) return 'admin';
+  if (lerLista('RECEPCIONISTA_EMAILS').includes(e)) return 'recepcionista';
+  return 'cliente';
 }
