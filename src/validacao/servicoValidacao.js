@@ -2,7 +2,7 @@
 // Junta todos os problemas numa lista e responde 400 com todos eles de uma vez.
 import { ErroApi } from '../erros.js';
 
-const STATUS_VALIDOS = ['ativo', 'inativo'];
+export const STATUS_VALIDOS = ['ativo', 'inativo'];
 const PRECO_MAXIMO = 99999999.99; // limite do campo Decimal(10, 2)
 
 // parcial = true no PUT: só confere os campos que chegaram

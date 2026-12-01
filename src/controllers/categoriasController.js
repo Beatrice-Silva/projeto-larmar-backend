@@ -4,8 +4,7 @@ import { ErroApi } from '../erros.js';
 
 // GET /api/categorias
 export async function listar(req, res) {
-  const categorias = await prisma.categoria.findMany({ 
-    orderBy: { nome: 'asc' } });
+  const categorias = await prisma.categoria.findMany({ orderBy: { nome: 'asc' } });
   res.json(categorias);
 }
 
@@ -15,16 +14,14 @@ export async function criar(req, res) {
   if (typeof nome !== 'string' || nome.trim() === '') {
     throw new ErroApi(400, 'Dados inválidos', ['nome é obrigatório e precisa ser um texto']);
   }
-  const limpo = nome.trim()
+  const limpo = nome.trim();
+  // "spa" e "Spa" contam como a mesma categoria
   const repetida = await prisma.categoria.findFirst({
-    where : {
-      nome: {equals: limpo, mode: 'insensitive'}
-    },
-  })
-  if(repetida){
-    throw new ErroApi(409, 'Essa catgeoria já existe')
+    where: { nome: { equals: limpo, mode: 'insensitive' } },
+  });
+  if (repetida) {
+    throw new ErroApi(409, 'Essa categoria já existe');
   }
-  const nova = await prisma.categoria.create({ data: 
-    { nome: nome.trim() } });
+  const nova = await prisma.categoria.create({ data: { nome: limpo } });
   res.status(201).json(nova);
 }

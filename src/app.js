@@ -1,17 +1,19 @@
 // app.js: monta a aplicação Express (middlewares e rotas).
 import express from 'express';
 import cors from 'cors';
-import usuariosRoutes from './routes/usuariosRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import categoriasRoutes from './routes/categoriasRoutes.js';
 import servicosRoutes from './routes/servicosRoutes.js';
 import { ErroApi } from './erros.js';
 
 const app = express();
 
-// Permite receber JSON no corpo das requisições (req.body)
-const origens = (process.env.FRONT_URL ?? 'http://localhost:3000').split(',').map((o) => o.trim())
-app.use(cors({ origin: origens}));
+// CORS: só o endereço do front pode chamar a API pelo navegador.
+// FRONT_URL no .env (vários endereços separados por vírgula: local, Codespaces, Vercel).
+const origens = (process.env.FRONT_URL ?? 'http://localhost:3000').split(',').map((o) => o.trim());
+app.use(cors({ origin: origens }));
 
+// Permite receber JSON no corpo das requisições (req.body)
 app.use(express.json());
 
 app.get('/health', (req, res) => {
@@ -21,23 +23,26 @@ app.get('/health', (req, res) => {
 app.get('/', (req, res) => {
   res.json({
     nome: 'API Agendamento de Serviços',
-    versao: '0.3.0',
+    versao: '0.4.0',
     rotas: [
-      'POST /api/usuarios',
-      'POST /api/login',
+      'POST /api/auth/cadastro',
+      'POST /api/auth/login',
+      'GET /api/auth/me (login)',
+
       'GET /api/categorias',
-      'POST /api/categorias (login)',
+      'POST /api/categorias (admin/recepcionista)',
+
       'GET /api/servicos?categoria=ID',
       'GET /api/servicos/:id',
-      'POST /api/servicos (login)',
-      'PUT /api/servicos/:id (login)',
-      'DELETE /api/servicos/:id (login)',
+      'POST /api/servicos (admin/recepcionista)',
+      'PUT /api/servicos/:id (admin/recepcionista)',
+      'PATCH /api/servicos/:id/status (admin/recepcionista)',
+      'DELETE /api/servicos/:id (admin/recepcionista)',
     ],
   });
 });
 
-// Todas as rotas de serviços começam com /api/servicos
-app.use('/api', usuariosRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/categorias', categoriasRoutes);
 app.use('/api/servicos', servicosRoutes);
 
@@ -60,7 +65,9 @@ app.use((erro, req, res, next) => {
   if (erro.code === 'P2002') {
     return res.status(409).json({ erro: 'Já existe um registro com esse valor' });
   }
+  // erro técnico: vai para o log do servidor, e o usuário vê só uma mensagem genérica
   console.error(erro);
   res.status(500).json({ erro: 'Erro interno no servidor' });
 });
+
 export default app;
