@@ -3,17 +3,28 @@
 API REST de um sistema de agendamento de serviços (salão, barbearia, estética): cadastro de serviços organizados por categoria.
 Projeto do Curso Técnico em Desenvolvimento de Sistemas · SENAI · versão do encontro 4 (CRUD gravando no banco).
 
-## Tecnologias
+**Tecnologias:**
+Node.js, 
+Express, 
+PostgreSQL (Neon), 
+Prisma, 
+JWT, 
+bcryptjs, 
+CORS
 
-- Node.js 24 + Express 5
-- PostgreSQL no Neon
-- Prisma 7
+
+**Endereços publicados**
+- API (Render): `COLE-AQUI`
+- Front (Vercel): `COLE-AQUI`
+
 
 ## Como rodar
 
 ```bash
 npm install
 cp .env.example .env
+npm run seed
+npm run dev
 ```
 
 No `.env`, troque o `DATABASE_URL` pelo endereço do seu banco no Neon (botão **Connect**, com **Connection pooling** desligado). Depois:
@@ -36,6 +47,15 @@ A API responde em `http://localhost:3333`. No codespace, use o endereço da port
 | servicos | id, nome, duracaoMin (padrão 30), preco (padrão 0), status (padrão ativo), categoriaId, criadoEm |
 
 Relacionamento 1:N: cada categoria tem vários serviços (`servicos.categoriaId` aponta para `categorias.id`).
+
+
+## Perfis
+O perfil vem do e-mail, listado no `.env` (não existe coluna de perfil no banco). Quem não está na lista é `cliente`.
+
+| Perfil | Pode |
+|---|---|
+| cliente | ver o catálogo, cadastrar-se e entrar |
+| recepcionista, admin | tudo do cliente + cadastrar categorias, cadastrar, editar e excluir serviços |
 
 ## Rotas
 
@@ -80,5 +100,7 @@ src/
   app.js, server.js
 postman/              coleção de testes
 ```
-
 O arquivo `.env` (com a senha do banco) não vai para o GitHub.
+
+## Postman
+A coleção está em `postman/`. Ela usa o e-mail `admin@larmar.com`, que precisa estar em `ADMIN_EMAILS`.

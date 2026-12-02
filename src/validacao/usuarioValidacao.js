@@ -11,6 +11,7 @@ export function validarCadastro(dados) {
   const erros = [];
   if (!texto(dados.nome)) erros.push('nome é obrigatório');
   if (!texto(dados.email) || !EMAIL.test(dados.email.trim())) erros.push('email precisa ser um e-mail válido');
+  
   // o bcrypt só usa os 72 primeiros caracteres da senha
   if (typeof dados.senha !== 'string' || dados.senha.length < 6 || dados.senha.length > 72) {
     erros.push('senha precisa ter de 6 a 72 caracteres');
